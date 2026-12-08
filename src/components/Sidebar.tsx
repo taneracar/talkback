@@ -86,30 +86,48 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="m-3 flex flex-col gap-3 rounded-2xl border border-line bg-panel/60 p-3.5 text-sm">
-        <label className="flex items-center justify-between gap-2">
-          <span className="text-muted">Motion</span>
-          <select
-            value={motion}
-            onChange={(e) => $motionPref.set(e.target.value as MotionPref)}
-            className="rounded-lg border border-line bg-panel px-2 py-1 text-ink"
-          >
-            <option value="system">Follow system</option>
-            <option value="reduce">Reduce</option>
-            <option value="full">Full</option>
-          </select>
+      <div className="m-3 overflow-hidden rounded-2xl border border-line bg-panel/60 text-sm">
+        <label className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          <span className="flex items-center gap-2.5 text-ink">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className="text-muted">
+              <path d="M2 10c2-4 4-4 6 0s4 4 6 0 3-3 4-2" />
+            </svg>
+            Motion
+          </span>
+          <span className="relative">
+            <select
+              value={motion}
+              onChange={(e) => $motionPref.set(e.target.value as MotionPref)}
+              className="appearance-none rounded-lg border border-line bg-raised py-1.5 pr-7 pl-2.5 text-[13px] text-ink transition hover:border-accent/40"
+            >
+              <option value="system">Follow system</option>
+              <option value="reduce">Reduce</option>
+              <option value="full">Full</option>
+            </select>
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </span>
         </label>
 
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-muted">
-            Fault lab
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="transition group-open:rotate-180">
+        <details className="group border-t border-line">
+          <summary className="flex list-none items-center justify-between gap-2 px-3.5 py-3 text-ink transition hover:bg-ink/5 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className="text-muted">
+                <path d="M11 2 4 11.5h5L8 18l7-9.5h-5L11 2Z" />
+              </svg>
+              Fault lab
+              {(faults.drops > 0 || faults.fatal) && (
+                <span className="rounded-full bg-accent/15 px-1.5 py-px text-[11px] font-medium text-accent">on</span>
+              )}
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-muted transition group-open:rotate-180">
               <path d="M4 6l4 4 4-4" />
             </svg>
           </summary>
-          <p className="mt-2 text-xs text-muted">Break the fake backend to see how the UI recovers.</p>
-          <div className="mt-3 flex flex-col gap-2.5">
-            <label className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2.5 px-3.5 pb-3.5">
+            <p className="text-xs leading-relaxed text-muted">Break the fake backend to see how the UI recovers.</p>
+            <label className="flex items-center justify-between gap-2 text-[13px] text-ink">
               <span>Drops per reply</span>
               <input
                 type="number"
@@ -117,10 +135,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 max={5}
                 value={faults.drops}
                 onChange={(e) => setFault("drops", Number(e.target.value))}
-                className="w-16 rounded-lg border border-line bg-panel px-2 py-1 text-ink"
+                className="w-16 rounded-lg border border-line bg-raised px-2 py-1 text-right tabular-nums text-ink"
               />
             </label>
-            <label className="flex items-center justify-between gap-2">
+            <label className="flex items-center justify-between gap-2 text-[13px] text-ink">
               <span>Event delay (ms)</span>
               <input
                 type="number"
@@ -129,15 +147,15 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 step={10}
                 value={faults.eventDelayMs}
                 onChange={(e) => setFault("eventDelayMs", Number(e.target.value))}
-                className="w-16 rounded-lg border border-line bg-panel px-2 py-1 text-ink"
+                className="w-16 rounded-lg border border-line bg-raised px-2 py-1 text-right tabular-nums text-ink"
               />
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink">
               <input
                 type="checkbox"
                 checked={faults.fatal}
                 onChange={(e) => setFault("fatal", e.target.checked)}
-                className="accent-[var(--color-accent)]"
+                className="size-4 cursor-pointer accent-[var(--color-accent)]"
               />
               <span>Fail with a non-retryable error</span>
             </label>

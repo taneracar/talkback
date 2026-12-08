@@ -37,6 +37,11 @@
   initial-value: #8b7bff;
 }
 
+/* Native controls (checkbox, select menu, scrollbars) follow the theme. */
+:root {
+  color-scheme: light dark;
+}
+
 html,
 body,
 #root {
@@ -49,6 +54,22 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+button:not(:disabled),
+summary,
+select,
+[role="button"] {
+  cursor: pointer;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 :focus-visible {

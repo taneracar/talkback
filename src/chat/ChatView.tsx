@@ -68,14 +68,14 @@ function Welcome({ presence, onPick, disabled }: { presence: Presence; onPick: (
       <p className="rise mt-2 text-lg text-muted" style={{ animationDelay: "120ms" }}>
         What can I take off your plate?
       </p>
-      <ul className="mt-9 grid w-full gap-2.5 sm:grid-cols-2" aria-label="Suggestions">
+      <ul className="mt-9 grid w-full gap-2.5 sm:auto-rows-fr sm:grid-cols-2" aria-label="Suggestions">
         {SUGGESTIONS.map((s, i) => (
-          <li key={s.text} className="rise" style={{ animationDelay: `${180 + i * 60}ms` }}>
+          <li key={s.text} className="rise flex" style={{ animationDelay: `${180 + i * 60}ms` }}>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onPick(s.text)}
-              className="group flex w-full items-center gap-3 rounded-2xl border border-line bg-panel/70 px-4 py-3.5 text-left text-sm text-ink transition hover:-translate-y-0.5 hover:border-accent/40 hover:bg-panel hover:shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] disabled:opacity-50"
+              className="group flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-panel/70 px-4 py-3.5 text-left text-sm text-ink transition hover:-translate-y-0.5 hover:border-accent/40 hover:bg-panel hover:shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] disabled:opacity-50"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent">
                 <path d={s.icon} />
