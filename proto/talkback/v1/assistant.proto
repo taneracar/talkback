@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package talkback.v1;
+
+// The assistant the web client talks to. Chat is server-streaming so the UI can
+// render tokens and action progress as they arrive, and resume after a drop.
+service AssistantService {
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse);
+  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
+  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
+  rpc Chat(ChatRequest) returns (stream ChatResponse);
+}
+
+message Conversation {
+  string id = 1;
+  string title = 2;
+  int64 updated_at_ms = 3;
+}
+
+message Message {
+  enum Role {
+    ROLE_UNSPECIFIED = 0;
+    ROLE_USER = 1;
+    ROLE_ASSISTANT = 2;
+  }
+  string id = 1;
+  Role role = 2;
+  string text = 3;
+}
+
+message ListConversationsRequest {}
+
+message ListConversationsResponse {
+  repeated Conversation conversations = 1;
+}
+
+message GetConversationRequest {
+  string conversation_id = 1;
+}
+
+message GetConversationResponse {
+  Conversation conversation = 1;
+  repeated Message messages = 2;
+}
+
+message CreateConversationRequest {}
+
+message CreateConversationResponse {
+  Conversation conversation = 1;
+}
+
+message ChatRequest {
+  string conversation_id = 1;
+  string text = 2;
+  // Client-generated id. Sending the same request_id again resumes the same
+  // reply instead of starting a second one.
+  string request_id = 3;
+  // Resume after this event sequence number (0 = from the start).
+  uint32 resume_after_seq = 4;
+}
+
+message ChatResponse {
+  // Strictly increasing per reply, starting at 1.
+  uint32 seq = 1;
+  oneof event {
+    TextDelta text_delta = 2;
+    ActionStarted action_started = 3;
+    ActionProgress action_progress = 4;
+    ActionFinished action_finished = 5;
+    ReplyDone reply_done = 6;
+  }
+}
+
+message TextDelta {
+  string text = 1;
+}
+
+message ActionStarted {
+  string action_id = 1;
+  string title = 2;
+}
+
+message ActionProgress {
+  string action_id = 1;
+  string label = 2;
+  // 0 to 100.
+  uint32 percent = 3;
+}
+
+message ActionFinished {
+  string action_id = 1;
+  bool ok = 2;
+  string summary = 3;
+}
+
+message ReplyDone {
+  string message_id = 1;
+}
