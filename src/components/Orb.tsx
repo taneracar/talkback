@@ -38,6 +38,8 @@ const fragment = /* glsl */ `
   }
 `;
 
+const PAD = 1.5;
+
 function canUseWebGL(): boolean {
   try {
     const c = document.createElement("canvas");
@@ -58,13 +60,22 @@ export function Orb({ presence, size = 112, glow = true }: { presence: Presence;
     const el = host.current;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(size, size);
+    // The canvas is larger than the orb's box, so the wobble (up to ~30% past the
+    // radius when speaking) never touches the canvas edge and gets cut flat.
+    const canvasSize = Math.round(size * PAD);
+    renderer.setSize(canvasSize, canvasSize);
+    Object.assign(renderer.domElement.style, {
+      position: "absolute",
+      left: `${(size - canvasSize) / 2}px`,
+      top: `${(size - canvasSize) / 2}px`,
+      pointerEvents: "none",
+    });
     el.appendChild(renderer.domElement);
     renderer.domElement.setAttribute("data-testid", "orb-canvas");
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 10);
-    camera.position.z = 3.6;
+    camera.position.z = 3.6 * PAD; // same on-screen orb size as before, in a bigger canvas
     const uniforms = {
       uTime: { value: 0 },
       uAmp: { value: LOOK[presence].amp },
