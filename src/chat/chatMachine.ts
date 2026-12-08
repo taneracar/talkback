@@ -11,6 +11,8 @@ export interface ActionUi {
   percent: number;
   status: "running" | "done" | "failed";
   summary?: string;
+  /** Step labels in the order they arrived, for the step list. */
+  steps?: string[];
 }
 
 /** A reply is an ordered list of parts, so text written after an action shows up after it. */
@@ -100,7 +102,19 @@ export function applyEvent(draft: Draft, res: ChatResponse): Draft {
       ];
       break;
     case "actionProgress":
-      parts = patchAction(e.value.actionId, { label: e.value.label, percent: e.value.percent });
+      parts = parts.map((p) =>
+        p.kind === "action" && p.action.id === e.value.actionId
+          ? {
+              ...p,
+              action: {
+                ...p.action,
+                label: e.value.label,
+                percent: e.value.percent,
+                steps: p.action.steps?.at(-1) === e.value.label ? p.action.steps : [...(p.action.steps ?? []), e.value.label],
+              },
+            }
+          : p,
+      );
       break;
     case "actionFinished":
       parts = patchAction(e.value.actionId, {

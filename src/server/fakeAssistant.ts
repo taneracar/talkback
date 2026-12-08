@@ -66,31 +66,61 @@ export function tokenize(text: string): string[] {
 
 const ACTION_WORDS = /\b(remind|book|schedule|send|order|plan)\b/i;
 
+/** What each kind of request looks like while it runs. */
+const PLAYBOOK: Record<string, { title: string; steps: Array<[string, number]>; summary: string }> = {
+  remind: {
+    title: "Setting a reminder",
+    steps: [["Checking your calendar", 25], ["Finding a free slot", 60], ["Saving the reminder", 90]],
+    summary: "Done: added for tomorrow at 9:00 AM.",
+  },
+  book: {
+    title: "Making a booking",
+    steps: [["Checking your calendar", 25], ["Looking for open tables", 60], ["Confirming the booking", 90]],
+    summary: "Done: booked for Friday at 7:30 PM.",
+  },
+  schedule: {
+    title: "Scheduling it",
+    steps: [["Checking your calendar", 25], ["Finding a free slot", 60], ["Adding it to your calendar", 90]],
+    summary: "Done: on your calendar for Tuesday at 10:00 AM.",
+  },
+  send: {
+    title: "Sending it",
+    steps: [["Finding the contact", 30], ["Writing the message", 65], ["Sending", 90]],
+    summary: "Done: sent just now.",
+  },
+  order: {
+    title: "Placing an order",
+    steps: [["Checking past orders", 30], ["Building the cart", 65], ["Placing the order", 90]],
+    summary: "Done: arriving tomorrow.",
+  },
+  plan: {
+    title: "Putting a plan together",
+    steps: [["Checking the weather", 25], ["Finding things nearby", 60], ["Laying out the day", 90]],
+    summary: "Done: a three-stop plan is in your notes.",
+  },
+};
+
 /** Deterministic reply script for a user message. */
 export function scriptReply(userText: string, messageId: string): ChatResponse[] {
   const events: ChatResponse[] = [];
   const push = (event: ChatResponse["event"]) =>
     events.push(create(ChatResponseSchema, { seq: events.length + 1, event }));
 
-  const wantsAction = ACTION_WORDS.test(userText);
-  const intro = wantsAction
+  const verb = userText.match(ACTION_WORDS)?.[1]?.toLowerCase();
+  const play = verb ? PLAYBOOK[verb] : undefined;
+  const intro = play
     ? "On it. I'll take care of that and show you each step while it runs."
     : `You said: "${userText.trim()}". Here's a short answer, streamed word by word so you can start reading before I'm done.`;
   for (const t of tokenize(intro)) push({ case: "textDelta", value: create(TextDeltaSchema, { text: t }) });
 
-  if (wantsAction) {
+  if (play) {
     const actionId = `${messageId}-a1`;
-    push({ case: "actionStarted", value: create(ActionStartedSchema, { actionId, title: "Setting it up" }) });
-    const steps: Array<[string, number]> = [
-      ["Checking your calendar", 25],
-      ["Finding a free slot", 60],
-      ["Saving the reminder", 90],
-    ];
-    for (const [label, percent] of steps)
+    push({ case: "actionStarted", value: create(ActionStartedSchema, { actionId, title: play.title }) });
+    for (const [label, percent] of play.steps)
       push({ case: "actionProgress", value: create(ActionProgressSchema, { actionId, label, percent }) });
     push({
       case: "actionFinished",
-      value: create(ActionFinishedSchema, { actionId, ok: true, summary: "Done: added for tomorrow at 9:00 AM." }),
+      value: create(ActionFinishedSchema, { actionId, ok: true, summary: play.summary }),
     });
     for (const t of tokenize("Anything else you want me to handle?"))
       push({ case: "textDelta", value: create(TextDeltaSchema, { text: t }) });
@@ -147,6 +177,12 @@ export function createFakeAssistant(getFaults: () => Faults, now: () => number =
             .map((c) => c.conversation)
             .sort((a, b) => Number(b.updatedAtMs - a.updatedAtMs));
           return { conversations: list };
+        },
+        createConversation() {
+          const cid = id("c");
+          const conversation = create(ConversationSchema, { id: cid, title: "New chat", updatedAtMs: BigInt(now()) });
+          conversations.set(cid, { conversation, messages: [] });
+          return { conversation };
         },
         getConversation(req) {
           const c = getConversation(req.conversationId);

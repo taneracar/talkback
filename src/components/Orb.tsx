@@ -5,17 +5,7 @@ import * as THREE from "three";
 import type { Presence } from "../chat/chatMachine";
 import { $reducedMotion } from "../stores/motion";
 import { $voiceLevel } from "../stores/voice";
-
-/** Per-state look: wobble amount, speed, and two colors. */
-const LOOK: Record<Presence, { amp: number; speed: number; a: string; b: string }> = {
-  idle: { amp: 0.06, speed: 0.35, a: "#f4c7a1", b: "#e07a5f" },
-  listening: { amp: 0.12, speed: 1.2, a: "#a8dadc", b: "#2a9d8f" },
-  thinking: { amp: 0.1, speed: 2.2, a: "#cdb4db", b: "#7b5ea7" },
-  responding: { amp: 0.14, speed: 1.0, a: "#ffd6a5", b: "#f28f3b" },
-  reconnecting: { amp: 0.05, speed: 3.0, a: "#e9ecef", b: "#adb5bd" },
-  offline: { amp: 0.02, speed: 0.2, a: "#e9ecef", b: "#868e96" },
-  failed: { amp: 0.04, speed: 0.4, a: "#ffccd5", b: "#c9184a" },
-};
+import { LOOK } from "./look";
 
 const vertex = /* glsl */ `
   uniform float uTime;
@@ -38,8 +28,12 @@ const fragment = /* glsl */ `
   varying vec3 vNormal;
   varying float vWave;
   void main() {
-    float fresnel = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.0);
-    vec3 color = mix(uColorA, uColorB, clamp(fresnel + vWave * 0.5, 0.0, 1.0));
+    vec3 n = normalize(vNormal);
+    float fresnel = pow(1.0 - abs(dot(n, vec3(0.0, 0.0, 1.0))), 2.0);
+    vec3 color = mix(uColorA, uColorB, clamp(fresnel * 1.1 + vWave * 0.6 + n.y * -0.25, 0.0, 1.0));
+    // Soft key light from the top left, and a pale rim.
+    float spec = pow(max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0), 24.0);
+    color += spec * 0.35 + fresnel * uColorA * 0.25;
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -53,7 +47,7 @@ function canUseWebGL(): boolean {
   }
 }
 
-export function Orb({ presence, size = 112 }: { presence: Presence; size?: number }) {
+export function Orb({ presence, size = 112, glow = true }: { presence: Presence; size?: number; glow?: boolean }) {
   const reduced = useStore($reducedMotion);
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ setLook: (p: Presence, animate: boolean) => void } | null>(null);
@@ -153,18 +147,21 @@ export function Orb({ presence, size = 112 }: { presence: Presence; size?: numbe
 
   const look = LOOK[presence];
   return (
-    <div
-      ref={host}
-      aria-hidden="true"
-      data-presence={presence}
-      data-motion={reduced ? "reduced" : "full"}
-      className="orb shrink-0 rounded-full"
-      style={{
-        width: size,
-        height: size,
-        // Fallback when WebGL is missing; covered by the canvas otherwise.
-        background: webgl ? undefined : `radial-gradient(circle at 35% 30%, ${look.a}, ${look.b})`,
-      }}
-    />
+    <div className="relative shrink-0" style={{ width: size, height: size, ["--glow" as string]: look.b }}>
+      {glow && <div aria-hidden="true" className="orb-glow" />}
+      <div
+        ref={host}
+        aria-hidden="true"
+        data-presence={presence}
+        data-motion={reduced ? "reduced" : "full"}
+        className="orb relative rounded-full"
+        style={{
+          width: size,
+          height: size,
+          // Fallback when WebGL is missing; covered by the canvas otherwise.
+          background: webgl ? undefined : `radial-gradient(circle at 35% 30%, ${look.a}, ${look.b})`,
+        }}
+      />
+    </div>
   );
 }

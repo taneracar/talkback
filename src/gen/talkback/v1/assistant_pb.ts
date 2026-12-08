@@ -10,7 +10,7 @@ import type { Message as Message$1 } from "@bufbuild/protobuf";
  * Describes the file talkback/v1/assistant.proto.
  */
 export const file_talkback_v1_assistant: GenFile = /*@__PURE__*/
-  fileDesc("Cht0YWxrYmFjay92MS9hc3Npc3RhbnQucHJvdG8SC3RhbGtiYWNrLnYxIkAKDENvbnZlcnNhdGlvbhIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIVCg11cGRhdGVkX2F0X21zGAMgASgDIo0BCgdNZXNzYWdlEgoKAmlkGAEgASgJEicKBHJvbGUYAiABKA4yGS50YWxrYmFjay52MS5NZXNzYWdlLlJvbGUSDAoEdGV4dBgDIAEoCSI/CgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABINCglST0xFX1VTRVIQARISCg5ST0xFX0FTU0lTVEFOVBACIhoKGExpc3RDb252ZXJzYXRpb25zUmVxdWVzdCJNChlMaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlEjAKDWNvbnZlcnNhdGlvbnMYASADKAsyGS50YWxrYmFjay52MS5Db252ZXJzYXRpb24iMQoWR2V0Q29udmVyc2F0aW9uUmVxdWVzdBIXCg9jb252ZXJzYXRpb25faWQYASABKAkicgoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USLwoMY29udmVyc2F0aW9uGAEgASgLMhkudGFsa2JhY2sudjEuQ29udmVyc2F0aW9uEiYKCG1lc3NhZ2VzGAIgAygLMhQudGFsa2JhY2sudjEuTWVzc2FnZSJiCgtDaGF0UmVxdWVzdBIXCg9jb252ZXJzYXRpb25faWQYASABKAkSDAoEdGV4dBgCIAEoCRISCgpyZXF1ZXN0X2lkGAMgASgJEhgKEHJlc3VtZV9hZnRlcl9zZXEYBCABKA0ipgIKDENoYXRSZXNwb25zZRILCgNzZXEYASABKA0SLAoKdGV4dF9kZWx0YRgCIAEoCzIWLnRhbGtiYWNrLnYxLlRleHREZWx0YUgAEjQKDmFjdGlvbl9zdGFydGVkGAMgASgLMhoudGFsa2JhY2sudjEuQWN0aW9uU3RhcnRlZEgAEjYKD2FjdGlvbl9wcm9ncmVzcxgEIAEoCzIbLnRhbGtiYWNrLnYxLkFjdGlvblByb2dyZXNzSAASNgoPYWN0aW9uX2ZpbmlzaGVkGAUgASgLMhsudGFsa2JhY2sudjEuQWN0aW9uRmluaXNoZWRIABIsCgpyZXBseV9kb25lGAYgASgLMhYudGFsa2JhY2sudjEuUmVwbHlEb25lSABCBwoFZXZlbnQiGQoJVGV4dERlbHRhEgwKBHRleHQYASABKAkiMQoNQWN0aW9uU3RhcnRlZBIRCglhY3Rpb25faWQYASABKAkSDQoFdGl0bGUYAiABKAkiQwoOQWN0aW9uUHJvZ3Jlc3MSEQoJYWN0aW9uX2lkGAEgASgJEg0KBWxhYmVsGAIgASgJEg8KB3BlcmNlbnQYAyABKA0iQAoOQWN0aW9uRmluaXNoZWQSEQoJYWN0aW9uX2lkGAEgASgJEgoKAm9rGAIgASgIEg8KB3N1bW1hcnkYAyABKAkiHwoJUmVwbHlEb25lEhIKCm1lc3NhZ2VfaWQYASABKAkykwIKEEFzc2lzdGFudFNlcnZpY2USYgoRTGlzdENvbnZlcnNhdGlvbnMSJS50YWxrYmFjay52MS5MaXN0Q29udmVyc2F0aW9uc1JlcXVlc3QaJi50YWxrYmFjay52MS5MaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlElwKD0dldENvbnZlcnNhdGlvbhIjLnRhbGtiYWNrLnYxLkdldENvbnZlcnNhdGlvblJlcXVlc3QaJC50YWxrYmFjay52MS5HZXRDb252ZXJzYXRpb25SZXNwb25zZRI9CgRDaGF0EhgudGFsa2JhY2sudjEuQ2hhdFJlcXVlc3QaGS50YWxrYmFjay52MS5DaGF0UmVzcG9uc2UwAWIGcHJvdG8z");
+  fileDesc("Cht0YWxrYmFjay92MS9hc3Npc3RhbnQucHJvdG8SC3RhbGtiYWNrLnYxIkAKDENvbnZlcnNhdGlvbhIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIVCg11cGRhdGVkX2F0X21zGAMgASgDIo0BCgdNZXNzYWdlEgoKAmlkGAEgASgJEicKBHJvbGUYAiABKA4yGS50YWxrYmFjay52MS5NZXNzYWdlLlJvbGUSDAoEdGV4dBgDIAEoCSI/CgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABINCglST0xFX1VTRVIQARISCg5ST0xFX0FTU0lTVEFOVBACIhoKGExpc3RDb252ZXJzYXRpb25zUmVxdWVzdCJNChlMaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlEjAKDWNvbnZlcnNhdGlvbnMYASADKAsyGS50YWxrYmFjay52MS5Db252ZXJzYXRpb24iMQoWR2V0Q29udmVyc2F0aW9uUmVxdWVzdBIXCg9jb252ZXJzYXRpb25faWQYASABKAkicgoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USLwoMY29udmVyc2F0aW9uGAEgASgLMhkudGFsa2JhY2sudjEuQ29udmVyc2F0aW9uEiYKCG1lc3NhZ2VzGAIgAygLMhQudGFsa2JhY2sudjEuTWVzc2FnZSIbChlDcmVhdGVDb252ZXJzYXRpb25SZXF1ZXN0Ik0KGkNyZWF0ZUNvbnZlcnNhdGlvblJlc3BvbnNlEi8KDGNvbnZlcnNhdGlvbhgBIAEoCzIZLnRhbGtiYWNrLnYxLkNvbnZlcnNhdGlvbiJiCgtDaGF0UmVxdWVzdBIXCg9jb252ZXJzYXRpb25faWQYASABKAkSDAoEdGV4dBgCIAEoCRISCgpyZXF1ZXN0X2lkGAMgASgJEhgKEHJlc3VtZV9hZnRlcl9zZXEYBCABKA0ipgIKDENoYXRSZXNwb25zZRILCgNzZXEYASABKA0SLAoKdGV4dF9kZWx0YRgCIAEoCzIWLnRhbGtiYWNrLnYxLlRleHREZWx0YUgAEjQKDmFjdGlvbl9zdGFydGVkGAMgASgLMhoudGFsa2JhY2sudjEuQWN0aW9uU3RhcnRlZEgAEjYKD2FjdGlvbl9wcm9ncmVzcxgEIAEoCzIbLnRhbGtiYWNrLnYxLkFjdGlvblByb2dyZXNzSAASNgoPYWN0aW9uX2ZpbmlzaGVkGAUgASgLMhsudGFsa2JhY2sudjEuQWN0aW9uRmluaXNoZWRIABIsCgpyZXBseV9kb25lGAYgASgLMhYudGFsa2JhY2sudjEuUmVwbHlEb25lSABCBwoFZXZlbnQiGQoJVGV4dERlbHRhEgwKBHRleHQYASABKAkiMQoNQWN0aW9uU3RhcnRlZBIRCglhY3Rpb25faWQYASABKAkSDQoFdGl0bGUYAiABKAkiQwoOQWN0aW9uUHJvZ3Jlc3MSEQoJYWN0aW9uX2lkGAEgASgJEg0KBWxhYmVsGAIgASgJEg8KB3BlcmNlbnQYAyABKA0iQAoOQWN0aW9uRmluaXNoZWQSEQoJYWN0aW9uX2lkGAEgASgJEgoKAm9rGAIgASgIEg8KB3N1bW1hcnkYAyABKAkiHwoJUmVwbHlEb25lEhIKCm1lc3NhZ2VfaWQYASABKAky+gIKEEFzc2lzdGFudFNlcnZpY2USYgoRTGlzdENvbnZlcnNhdGlvbnMSJS50YWxrYmFjay52MS5MaXN0Q29udmVyc2F0aW9uc1JlcXVlc3QaJi50YWxrYmFjay52MS5MaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlElwKD0dldENvbnZlcnNhdGlvbhIjLnRhbGtiYWNrLnYxLkdldENvbnZlcnNhdGlvblJlcXVlc3QaJC50YWxrYmFjay52MS5HZXRDb252ZXJzYXRpb25SZXNwb25zZRJlChJDcmVhdGVDb252ZXJzYXRpb24SJi50YWxrYmFjay52MS5DcmVhdGVDb252ZXJzYXRpb25SZXF1ZXN0GicudGFsa2JhY2sudjEuQ3JlYXRlQ29udmVyc2F0aW9uUmVzcG9uc2USPQoEQ2hhdBIYLnRhbGtiYWNrLnYxLkNoYXRSZXF1ZXN0GhkudGFsa2JhY2sudjEuQ2hhdFJlc3BvbnNlMAFiBnByb3RvMw");
 
 /**
  * @generated from message talkback.v1.Conversation
@@ -162,6 +162,36 @@ export const GetConversationResponseSchema: GenMessage<GetConversationResponse> 
   messageDesc(file_talkback_v1_assistant, 5);
 
 /**
+ * @generated from message talkback.v1.CreateConversationRequest
+ */
+export type CreateConversationRequest = Message$1<"talkback.v1.CreateConversationRequest"> & {
+};
+
+/**
+ * Describes the message talkback.v1.CreateConversationRequest.
+ * Use `create(CreateConversationRequestSchema)` to create a new message.
+ */
+export const CreateConversationRequestSchema: GenMessage<CreateConversationRequest> = /*@__PURE__*/
+  messageDesc(file_talkback_v1_assistant, 6);
+
+/**
+ * @generated from message talkback.v1.CreateConversationResponse
+ */
+export type CreateConversationResponse = Message$1<"talkback.v1.CreateConversationResponse"> & {
+  /**
+   * @generated from field: talkback.v1.Conversation conversation = 1;
+   */
+  conversation?: Conversation | undefined;
+};
+
+/**
+ * Describes the message talkback.v1.CreateConversationResponse.
+ * Use `create(CreateConversationResponseSchema)` to create a new message.
+ */
+export const CreateConversationResponseSchema: GenMessage<CreateConversationResponse> = /*@__PURE__*/
+  messageDesc(file_talkback_v1_assistant, 7);
+
+/**
  * @generated from message talkback.v1.ChatRequest
  */
 export type ChatRequest = Message$1<"talkback.v1.ChatRequest"> & {
@@ -196,7 +226,7 @@ export type ChatRequest = Message$1<"talkback.v1.ChatRequest"> & {
  * Use `create(ChatRequestSchema)` to create a new message.
  */
 export const ChatRequestSchema: GenMessage<ChatRequest> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 6);
+  messageDesc(file_talkback_v1_assistant, 8);
 
 /**
  * @generated from message talkback.v1.ChatResponse
@@ -250,7 +280,7 @@ export type ChatResponse = Message$1<"talkback.v1.ChatResponse"> & {
  * Use `create(ChatResponseSchema)` to create a new message.
  */
 export const ChatResponseSchema: GenMessage<ChatResponse> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 7);
+  messageDesc(file_talkback_v1_assistant, 9);
 
 /**
  * @generated from message talkback.v1.TextDelta
@@ -267,7 +297,7 @@ export type TextDelta = Message$1<"talkback.v1.TextDelta"> & {
  * Use `create(TextDeltaSchema)` to create a new message.
  */
 export const TextDeltaSchema: GenMessage<TextDelta> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 8);
+  messageDesc(file_talkback_v1_assistant, 10);
 
 /**
  * @generated from message talkback.v1.ActionStarted
@@ -289,7 +319,7 @@ export type ActionStarted = Message$1<"talkback.v1.ActionStarted"> & {
  * Use `create(ActionStartedSchema)` to create a new message.
  */
 export const ActionStartedSchema: GenMessage<ActionStarted> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 9);
+  messageDesc(file_talkback_v1_assistant, 11);
 
 /**
  * @generated from message talkback.v1.ActionProgress
@@ -318,7 +348,7 @@ export type ActionProgress = Message$1<"talkback.v1.ActionProgress"> & {
  * Use `create(ActionProgressSchema)` to create a new message.
  */
 export const ActionProgressSchema: GenMessage<ActionProgress> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 10);
+  messageDesc(file_talkback_v1_assistant, 12);
 
 /**
  * @generated from message talkback.v1.ActionFinished
@@ -345,7 +375,7 @@ export type ActionFinished = Message$1<"talkback.v1.ActionFinished"> & {
  * Use `create(ActionFinishedSchema)` to create a new message.
  */
 export const ActionFinishedSchema: GenMessage<ActionFinished> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 11);
+  messageDesc(file_talkback_v1_assistant, 13);
 
 /**
  * @generated from message talkback.v1.ReplyDone
@@ -362,7 +392,7 @@ export type ReplyDone = Message$1<"talkback.v1.ReplyDone"> & {
  * Use `create(ReplyDoneSchema)` to create a new message.
  */
 export const ReplyDoneSchema: GenMessage<ReplyDone> = /*@__PURE__*/
-  messageDesc(file_talkback_v1_assistant, 12);
+  messageDesc(file_talkback_v1_assistant, 14);
 
 /**
  * The assistant the web client talks to. Chat is server-streaming so the UI can
@@ -386,6 +416,14 @@ export const AssistantService: GenService<{
     methodKind: "unary";
     input: typeof GetConversationRequestSchema;
     output: typeof GetConversationResponseSchema;
+  },
+  /**
+   * @generated from rpc talkback.v1.AssistantService.CreateConversation
+   */
+  createConversation: {
+    methodKind: "unary";
+    input: typeof CreateConversationRequestSchema;
+    output: typeof CreateConversationResponseSchema;
   },
   /**
    * @generated from rpc talkback.v1.AssistantService.Chat

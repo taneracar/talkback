@@ -7,6 +7,7 @@ package talkback.v1;
 service AssistantService {
   rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse);
   rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
+  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
   rpc Chat(ChatRequest) returns (stream ChatResponse);
 }
 
@@ -40,6 +41,12 @@ message GetConversationRequest {
 message GetConversationResponse {
   Conversation conversation = 1;
   repeated Message messages = 2;
+}
+
+message CreateConversationRequest {}
+
+message CreateConversationResponse {
+  Conversation conversation = 1;
 }
 
 message ChatRequest {

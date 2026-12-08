@@ -35,7 +35,7 @@ test("streams a reply with live action progress", async ({ page }) => {
   await composer(page).press("Enter");
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
 
-  const bar = page.getByRole("progressbar", { name: "Setting it up" });
+  const bar = page.getByRole("progressbar", { name: "Setting a reminder" });
   await expect(bar).toBeVisible();
   await expect(bar).toHaveAttribute("aria-valuenow", "100");
   await expect(presence(page)).toHaveText("Ready");
@@ -142,3 +142,20 @@ for (const scheme of ["light", "dark"] as const) {
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   });
 }
+
+test("new chat opens the welcome screen, and a suggestion runs an action with its steps", async ({ page }) => {
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "New chat" }).click();
+  await expect(page).toHaveURL(/\/c\/c\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good (morning|afternoon|evening)/);
+  await expect(composer(page)).toBeFocused();
+
+  await page.getByRole("button", { name: "Book dinner for two on Friday" }).click();
+  const card = page.getByTestId("action-card");
+  await expect(card).toHaveAttribute("data-status", "done");
+  const steps = card.getByRole("list", { name: "Steps" }).getByRole("listitem");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.first()).toContainText("Checking your calendar, done");
+  await expect(card).toContainText("Done: booked for Friday at 7:30 PM.");
+  await expect(presence(page)).toHaveText("Ready");
+});

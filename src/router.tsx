@@ -15,7 +15,7 @@ export const queryClient = new QueryClient();
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: () => (
-    <div className="grid h-dvh grid-cols-1 md:grid-cols-[260px_1fr]">
+    <div className="grid h-dvh grid-cols-1 md:grid-cols-[272px_1fr]">
       <a href="#composer" className="skip-link">
         Skip to message box
       </a>

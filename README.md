@@ -2,23 +2,29 @@
 
 A web interface for a personal voice-and-chat assistant, built around the moments where these interfaces usually feel untrustworthy: knowing when the assistant is listening, seeing progress while an action runs, and recovering clearly when the connection drops.
 
-![A reply streaming in, with an action card showing live progress](docs/action-light.png)
+![A reply streaming in, with an action card showing its steps live](docs/action-dark.png)
+
+| Welcome | Light theme |
+|---|---|
+| ![Welcome screen with the presence orb and suggestions](docs/welcome-dark.png) | ![The same reply in the light theme](docs/action-light.png) |
 
 ## What it shows
 
-- **Streaming replies over a typed API.** The client talks to an `AssistantService` defined in Protobuf ([`proto/talkback/v1/assistant.proto`](proto/talkback/v1/assistant.proto)) through ConnectRPC. `Chat` is a server-streaming RPC that sends text deltas, action progress and a final `ReplyDone`, each with a sequence number.
+- **Streaming replies over a typed API.** The client talks to an `AssistantService` defined in Protobuf ([`proto/talkback/v1/assistant.proto`](proto/talkback/v1/assistant.proto)) through ConnectRPC (list, get and create conversations, and `Chat`). `Chat` is a server-streaming RPC that sends text deltas, action progress and a final `ReplyDone`, each with a sequence number.
 - **Reconnect and resume, without repeated text.** If the stream drops, the client retries with backoff and asks for events after the last sequence number it applied, using the same `request_id`, so the server continues the same reply instead of starting a new one. Replayed events are ignored. The retry budget resets whenever the stream makes progress, so a flaky connection that keeps delivering doesn't hit the limit. When the browser reports it's offline, the client waits for the `online` event instead of burning retries.
 - **Conversation flow as a state machine.** XState models `idle → listening → streaming → reconnecting / offline → failed`. Retryable and non-retryable errors take different paths: `Unavailable` reconnects, `PermissionDenied` goes straight to a clear error with Retry and Dismiss. Stop keeps what already arrived and marks a running action as interrupted.
-- **Actions in the reply.** A reply is an ordered list of parts (text, action, text), so the progress card appears where the action happened, and text written after it appears below it.
-- **Voice input** behind a small `VoiceStarter` interface, with a live transcript and a microphone level that drives the orb.
-- **A Three.js presence orb** with a custom shader. GSAP eases between states. It's lazy-loaded so the conversation renders first.
+- **Actions in the reply.** A reply is an ordered list of parts (text, action, text), so the action card appears where the action happened, and text written after it appears below it. The card lists each step as it arrives (done, in progress, stopped), with a progress bar and the final summary.
+- **Voice input** behind a small `VoiceStarter` interface, in a full-screen native `<dialog>`: a large orb, the live transcript, and a waveform driven by the microphone level. The level changes about 60 times a second, so the orb and the waveform read it in their animation frame instead of through React state.
+- **A Three.js presence orb** with a custom shader and a soft glow. Each state has its own colour, which also tints the light behind the conversation (a registered CSS custom property, so it transitions). GSAP eases between states. It's lazy-loaded so the conversation renders first.
+- **Streaming text that settles in.** New words fade in as they arrive; the finished reply is plain text.
+- **A welcome screen** for an empty conversation, with suggestions that start a reply, and a New chat button.
 - **Accessibility.** One polite live region announces state changes (never individual tokens), focus moves to Retry when a reply fails and back to the composer when it ends, Enter / Shift+Enter / Esc work as expected, there's a skip link, action progress uses `role="progressbar"` with a readable value, and small screens get the sidebar in a native `<dialog>`.
 - **Reduced motion.** The system setting is followed by default and can be overridden in the UI. One Nano Store drives both the CSS (`data-motion` on `<html>`) and the JS animation: the orb renders one still frame per state, with no animation loop or tweens.
 - **A fault lab** in the sidebar to drop the stream N times, slow events down, or force a non-retryable error.
 
 ## Stack
 
-React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Router (code-based routes with loaders), TanStack Query, Nano Stores, XState 5, ConnectRPC + Protobuf (`buf` + `protoc-gen-es`), Three.js, GSAP, Vitest + Testing Library, Playwright + axe.
+React 19, TypeScript, Vite, Tailwind CSS 4, Geist, TanStack Router (code-based routes with loaders), TanStack Query, Nano Stores, XState 5, ConnectRPC + Protobuf (`buf` + `protoc-gen-es`), Three.js, GSAP, Vitest + Testing Library, Playwright + axe.
 
 ## What is simulated
 
@@ -42,7 +48,7 @@ npm run e2e          # Playwright, desktop Chrome + Pixel 7
 ## How it's tested
 
 - **Vitest (21 tests).** The chat machine runs against the real fake server through a real Connect transport: streaming order, reconnect with resume (asserting `resume_after_seq` is 0, 4, 8 and the `request_id` stays the same), budget reset on progress, giving up and resuming on Retry, non-retryable errors, Stop with late events ignored, offline → online, and voice. Component tests cover Enter / Shift+Enter / Esc, the announcement, and focus moving to Retry and back.
-- **Playwright (11 specs × desktop + Pixel 7).** The same flows in a real browser through the fault lab UI, the WebGL orb, reduced motion (emulated system setting and the override), the skip link, and axe WCAG 2.2 AA checks in light and dark.
+- **Playwright (12 specs × desktop + Pixel 7).** The same flows in a real browser through the fault lab UI, a new chat started from a suggestion with its action steps, the WebGL orb, reduced motion (emulated system setting and the override), the skip link, and axe WCAG 2.2 AA checks in light and dark.
 - **Mutation check.** 9 deliberate bugs were introduced by hand (dropping the sequence guard, retrying non-retryable errors, resuming from 0, a new request id per retry, no focus on Retry, Enter ignoring Shift, double-committing on the server, not interrupting running actions, not resetting the retry budget). The Vitest suite caught all 9.
 
 Not done: no screen-reader pass with VoiceOver or NVDA, no Storybook yet, and no real audio.
