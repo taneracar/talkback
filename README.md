@@ -2,6 +2,8 @@
 
 A web interface for a personal voice-and-chat assistant, built around the moments where these interfaces usually feel untrustworthy: knowing when the assistant is listening, seeing progress while an action runs, and recovering clearly when the connection drops.
 
+**Live demo:** https://talkback-coral.vercel.app (runs fully in the browser against a fake backend; open **Fault lab** in the sidebar to drop the connection and watch it recover)
+
 ![A reply streaming in, with an action card showing its steps live](docs/action-dark.png)
 
 | Welcome | Light theme |
