@@ -18,9 +18,11 @@ import { conversationsQuery } from "../api/queries";
 import { LOOK } from "../components/look";
 import { MessageList } from "../components/MessageList";
 import { $reducedMotion } from "../stores/motion";
-import { $voiceLevel } from "../stores/voice";
+import { $speakReplies, $voiceLevel, $voiceMode } from "../stores/voice";
+import { startBrowserVoice } from "../voice/browserVoice";
 import { startSimulatedVoice } from "../voice/simulatedVoice";
-import { MAX_RECONNECTS, createChatMachine, presenceOf, type Presence, type UiMessage } from "./chatMachine";
+import { createSpeaker } from "../voice/speaker";
+import { MAX_RECONNECTS, createChatMachine, presenceOf, speakableOf, type Presence, type UiMessage } from "./chatMachine";
 import { createChatStream } from "./chatStream";
 
 // Three.js is most of the bundle; load it after the conversation is on screen.
@@ -131,10 +133,13 @@ function Waveform() {
 
 function VoiceDialog({
   transcript,
+  live,
   onSend,
   onCancel,
 }: {
   transcript: string;
+  /** Real microphone: the turn ends on its own after a pause. */
+  live: boolean;
   onSend: () => void;
   onCancel: () => void;
 }) {
@@ -166,6 +171,7 @@ function VoiceDialog({
           {transcript || <span className="text-muted">Go ahead, I'm listening…</span>}
         </p>
         <Waveform />
+        {live && <p className="-mt-4 text-sm text-muted">Pause when you're done and I'll send it.</p>}
         <div className="flex items-center gap-3">
           <button type="button" className="btn-ghost h-12 px-5" onClick={onCancel}>
             Cancel
@@ -185,11 +191,15 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
     () =>
       createChatMachine({
         chatStream: createChatStream(assistantClient),
-        startVoice: startSimulatedVoice,
+        // Chosen per session, so switching Voice in settings applies to the next one.
+        startVoice: (cb) => ($voiceMode.get() === "microphone" ? startBrowserVoice : startSimulatedVoice)(cb),
         onLevel: (l) => $voiceLevel.set(l),
       }),
     [],
   );
+  const speaker = useMemo(() => createSpeaker({ onLevel: (l) => $voiceLevel.set(l) }), []);
+  const speaking = useStore(speaker.$speaking);
+  const voiceMode = useStore($voiceMode);
   const actor = useActorRef(machine, { input: { conversationId } });
   const stateValue = useSelector(actor, (s) => s.value as string);
   const messages = useSelector(actor, (s) => s.context.messages);
@@ -197,7 +207,10 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
   const attempt = useSelector(actor, (s) => s.context.attempt);
   const error = useSelector(actor, (s) => s.context.error);
   const transcript = useSelector(actor, (s) => s.context.transcript);
-  const presence = presenceOf(stateValue, { draft });
+  const voiceError = useSelector(actor, (s) => s.context.voiceError);
+  const machinePresence = presenceOf(stateValue, { draft });
+  // After the stream ends the reply may still be read aloud: the orb keeps "responding" until it stops.
+  const presence: Presence = machinePresence === "idle" && speaking ? "responding" : machinePresence;
   const busy = stateValue !== "idle" && stateValue !== "listening";
   const listening = stateValue === "listening";
   const isEmpty = messages.length === 0 && !draft;
@@ -206,6 +219,29 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
   const textarea = useRef<HTMLTextAreaElement>(null);
   const retryBtn = useRef<HTMLButtonElement>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  // Read replies to spoken requests aloud, sentence by sentence as they stream.
+  const lastDraft = useRef<typeof draft>(null);
+  useEffect(() => {
+    const was = lastDraft.current;
+    lastDraft.current = draft;
+    if (draft) {
+      if (draft.via === "voice" && $speakReplies.get()) speaker.feed(draft.requestId, speakableOf(draft.parts), false);
+      else if (was?.requestId !== draft.requestId) speaker.cancel();
+      return;
+    }
+    if (!was || was.via !== "voice") return;
+    const done = messages.find((m) => m.id === was.requestId);
+    if (done && !done.ending && $speakReplies.get()) speaker.feed(was.requestId, speakableOf(done.parts), true);
+    else speaker.cancel();
+  }, [draft, messages, speaker]);
+  useEffect(() => () => speaker.cancel(), [speaker]);
+  useEffect(() => $speakReplies.listen((on) => !on && speaker.cancel()), [speaker]);
+
+  const talk = () => {
+    speaker.cancel();
+    actor.send({ type: "VOICE.START" });
+  };
 
   useEffect(() => {
     actor.send({ type: "SEED", messages: initial });
@@ -261,6 +297,10 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
       actor.send({ type: "STOP" });
       return;
     }
+    if (speaking && !text.trim()) {
+      speaker.cancel();
+      return;
+    }
     send(text);
   };
 
@@ -271,11 +311,19 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
     } else if (e.key === "Escape" && busy) {
       e.preventDefault();
       actor.send({ type: "STOP" });
+    } else if (e.key === "Escape" && speaking) {
+      e.preventDefault();
+      speaker.cancel();
     }
   };
 
   const statusText =
-    presence === "reconnecting" ? `${STATUS.reconnecting} (${attempt} of ${MAX_RECONNECTS})` : STATUS[presence];
+    presence === "reconnecting"
+      ? `${STATUS.reconnecting} (${attempt} of ${MAX_RECONNECTS})`
+      : machinePresence === "idle" && speaking
+        ? "Speaking"
+        : STATUS[presence];
+  const stoppable = busy || (speaking && !text.trim());
   const pillTone =
     presence === "failed"
       ? "border-danger/40 text-danger"
@@ -341,11 +389,28 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
             </div>
           )}
 
+          {voiceError && !listening && (
+            <div role="alert" className="glass rise mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm" data-testid="voice-error">
+              <p className="flex-1 text-ink">{voiceError}</p>
+              <div className="flex gap-2">
+                {voiceMode === "microphone" && /blocked|no speech|found|reached/i.test(voiceError) && (
+                  <button type="button" className="btn-ghost" onClick={() => { $voiceMode.set("scripted"); talk(); }}>
+                    Use the scripted demo
+                  </button>
+                )}
+                <button type="button" className="btn-ghost" onClick={() => actor.send({ type: "DISMISS" })}>
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           {listening ? (
             <>
               <div className="h-[58px]" />
               <VoiceDialog
                 transcript={transcript}
+                live={voiceMode === "microphone"}
                 onSend={() => actor.send({ type: "VOICE.STOP" })}
                 onCancel={() => actor.send({ type: "VOICE.CANCEL" })}
               />
@@ -374,7 +439,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
                 className="btn-icon"
                 aria-label="Talk"
                 disabled={busy}
-                onClick={() => actor.send({ type: "VOICE.START" })}
+                onClick={talk}
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <rect x="9" y="3" width="6" height="12" rx="3" />
@@ -383,12 +448,12 @@ export function ChatView({ conversationId, initial }: { conversationId: string; 
               </button>
               <button
                 type="submit"
-                aria-label={busy ? "Stop" : "Send"}
+                aria-label={busy ? "Stop" : stoppable ? "Stop speaking" : "Send"}
                 data-testid="send"
-                disabled={!busy && !text.trim()}
+                disabled={!stoppable && !text.trim()}
                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:opacity-90 active:scale-[0.94] disabled:opacity-30"
               >
-                {busy ? (
+                {stoppable ? (
                   <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
                     <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
                   </svg>

@@ -31,6 +31,8 @@ export interface Draft {
   userText: string;
   parts: Part[];
   lastSeq: number;
+  /** How the request was made. Replies to spoken requests are read aloud. */
+  via: "text" | "voice";
 }
 
 export const textOf = (parts: Part[]) =>
@@ -38,6 +40,21 @@ export const textOf = (parts: Part[]) =>
     .filter((p): p is Extract<Part, { kind: "text" }> => p.kind === "text")
     .map((p) => p.text.trim())
     .join("\n\n");
+
+/**
+ * What to read aloud: the text, plus each finished action's summary, so a
+ * listener hears what was done. Stops at a running action, so the text before
+ * it never shifts while the reply streams.
+ */
+export function speakableOf(parts: Part[]): string {
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p.kind === "text") out.push(p.text.trim());
+    else if (p.action.status === "running") break;
+    else if (p.action.summary) out.push(p.action.summary.trim());
+  }
+  return out.filter(Boolean).join("\n\n");
+}
 
 export const actionsOf = (parts: Part[]) =>
   parts.filter((p): p is Extract<Part, { kind: "action" }> => p.kind === "action").map((p) => p.action);
@@ -50,6 +67,8 @@ export interface ChatContext {
   attempt: number;
   error: string | null;
   transcript: string;
+  /** Why the last voice session ended early (mic blocked, nothing heard). */
+  voiceError: string | null;
 }
 
 export type StreamEvent =
@@ -62,6 +81,8 @@ export type ChatEvent =
   | { type: "VOICE.START" }
   | { type: "VOICE.PARTIAL"; text: string }
   | { type: "VOICE.STOP" }
+  | { type: "VOICE.DONE" }
+  | { type: "VOICE.ERROR"; message: string }
   | { type: "VOICE.CANCEL" }
   | { type: "STOP" }
   | { type: "RETRY" }
@@ -166,6 +187,8 @@ export function createChatMachine(deps: {
         const session = deps.startVoice({
           onPartial: (text) => sendBack({ type: "VOICE.PARTIAL", text }),
           onLevel: deps.onLevel,
+          onDone: () => sendBack({ type: "VOICE.DONE" }),
+          onError: (message) => sendBack({ type: "VOICE.ERROR", message }),
         });
         return () => session.close();
       }),
@@ -186,7 +209,13 @@ export function createChatMachine(deps: {
         const text = event.type === "SUBMIT" ? event.text.trim() : context.transcript.trim();
         return {
           messages: [...context.messages, { id: `local-${newRequestId()}`, role: "user" as const, parts: [{ kind: "text" as const, text }] }],
-          draft: { requestId: newRequestId(), userText: text, parts: [], lastSeq: 0 },
+          draft: {
+            requestId: newRequestId(),
+            userText: text,
+            parts: [],
+            lastSeq: 0,
+            via: event.type === "SUBMIT" ? ("text" as const) : ("voice" as const),
+          },
           attempt: 0,
           error: null,
           transcript: "",
@@ -229,6 +258,7 @@ export function createChatMachine(deps: {
       attempt: 0,
       error: null,
       transcript: "",
+      voiceError: null,
     }),
     initial: "idle",
     states: {
@@ -236,7 +266,8 @@ export function createChatMachine(deps: {
         on: {
           SEED: { actions: assign({ messages: ({ event }) => event.messages }) },
           SUBMIT: { guard: "hasText", target: "streaming", actions: "startDraft" },
-          "VOICE.START": { target: "listening", actions: assign({ transcript: "" }) },
+          "VOICE.START": { target: "listening", actions: assign({ transcript: "", voiceError: null }) },
+          DISMISS: { actions: assign({ voiceError: null }) },
         },
       },
       listening: {
@@ -247,6 +278,15 @@ export function createChatMachine(deps: {
             { guard: "hasTranscript", target: "streaming", actions: "startDraft" },
             { target: "idle" },
           ],
+          // The voice session decided the user finished their turn.
+          "VOICE.DONE": [
+            { guard: "hasTranscript", target: "streaming", actions: "startDraft" },
+            { target: "idle", actions: assign({ voiceError: "I didn't catch anything. Try again." }) },
+          ],
+          "VOICE.ERROR": {
+            target: "idle",
+            actions: assign({ transcript: "", voiceError: ({ event }) => event.message }),
+          },
           "VOICE.CANCEL": { target: "idle", actions: assign({ transcript: "" }) },
         },
       },

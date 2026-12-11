@@ -86,6 +86,8 @@ test("Esc stops a reply and keeps what arrived", async ({ page }) => {
 });
 
 test("voice: transcript appears live and Send submits it", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("voice", "scripted"));
+  await page.reload();
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(presence(page)).toHaveText("Listening");
   await expect(page.getByTestId("transcript")).toContainText("dentist", { timeout: 5000 });
@@ -158,4 +160,87 @@ test("new chat opens the welcome screen, and a suggestion runs an action with it
   await expect(steps.first()).toContainText("Checking your calendar, done");
   await expect(card).toContainText("Done: booked for Friday at 7:30 PM.");
   await expect(presence(page)).toHaveText("Ready");
+});
+
+/**
+ * Stands in for the browser's microphone, speech recognizer and speech
+ * synthesis, so the real voice path runs headless: the recognizer "hears" a
+ * phrase word by word, then goes quiet; spoken utterances are recorded.
+ */
+function fakeSpeechApis() {
+  return ({ blocked }: { blocked: boolean }) => {
+    localStorage.setItem("voice", "microphone");
+    const w = window as unknown as Record<string, unknown>;
+    w.__spoken = [];
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (blocked) throw new DOMException("denied", "NotAllowedError");
+      const ctx = new AudioContext();
+      return ctx.createMediaStreamDestination().stream;
+    };
+    class FakeRecognition {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      timers: number[] = [];
+      start() {
+        const words = "Remind me to water the plants tonight".split(" ");
+        words.forEach((_, i) => {
+          this.timers.push(
+            window.setTimeout(() => {
+              const isFinal = i === words.length - 1;
+              const result = Object.assign([{ transcript: words.slice(0, i + 1).join(" ") }], { isFinal });
+              this.onresult?.({ results: [result] });
+            }, 150 * (i + 1)),
+          );
+        });
+      }
+      abort() {
+        this.timers.forEach(clearTimeout);
+      }
+    }
+    w.webkitSpeechRecognition = FakeRecognition;
+    w.SpeechRecognition = FakeRecognition;
+    const spoken = w.__spoken as string[];
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [],
+        cancel: () => {},
+        speak: (u: SpeechSynthesisUtterance) => {
+          spoken.push(u.text);
+          setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 30);
+        },
+      },
+    });
+  };
+}
+
+test("voice (microphone): a pause ends the turn, and the reply is read aloud", async ({ page }) => {
+  await page.addInitScript(fakeSpeechApis(), { blocked: false });
+  await page.reload();
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByTestId("voice-panel")).toContainText("Pause when you're done");
+  await expect(page.getByTestId("transcript")).toContainText("water the plants");
+  // No Send click: the pause after the last word submits it.
+  await expect(page.getByTestId("msg-user").last()).toContainText("Remind me to water the plants tonight", { timeout: 5000 });
+  await expect(page.getByRole("progressbar").last()).toHaveAttribute("aria-valuenow", "100", { timeout: 8000 });
+  await expect(page.getByRole("status")).toHaveText("Reply finished", { timeout: 8000 });
+  const spoken = await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+  expect(spoken.length).toBeGreaterThan(1);
+  // Sentence by sentence, including what the action did.
+  expect(spoken[0]).toBe("On it.");
+  expect(spoken).toContain("Done: added for tomorrow at 9:00 AM.");
+  expect(spoken.at(-1)).toBe("Anything else you want me to handle?");
+});
+
+test("voice (microphone): a blocked mic explains itself and offers the scripted demo", async ({ page }) => {
+  await page.addInitScript(fakeSpeechApis(), { blocked: true });
+  await page.reload();
+  await page.getByRole("button", { name: "Talk" }).click();
+  const notice = page.getByTestId("voice-error");
+  await expect(notice).toContainText("Microphone access was blocked");
+  await notice.getByRole("button", { name: "Use the scripted demo" }).click();
+  await expect(page.getByTestId("transcript")).toContainText("dentist", { timeout: 5000 });
 });
