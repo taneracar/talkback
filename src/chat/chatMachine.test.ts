@@ -5,7 +5,7 @@ import { createActor, waitFor } from "xstate";
 import { AssistantService, ChatResponseSchema, TextDeltaSchema } from "../gen/talkback/v1/assistant_pb";
 import { createFakeAssistant, defaultFaults, replyText, scriptReply, type Faults } from "../server/fakeAssistant";
 import type { VoiceStarter } from "../voice/simulatedVoice";
-import { MAX_RECONNECTS, actionsOf, applyEvent, createChatMachine, presenceOf, textOf, type Draft } from "./chatMachine";
+import { MAX_RECONNECTS, actionsOf, applyEvent, createChatMachine, presenceOf, speakableOf, textOf, type Draft } from "./chatMachine";
 import { createChatStream } from "./chatStream";
 
 function setup(faults: Partial<Faults> = {}, opts: { online?: () => boolean; voice?: VoiceStarter } = {}) {
@@ -145,6 +145,37 @@ describe("chat machine", () => {
     await waitFor(actor, (s) => s.matches("idle"));
   });
 
+  it("voice: the session ending the turn submits the transcript as a voice request", async () => {
+    let cb!: Parameters<VoiceStarter>[0];
+    const { actor } = setup({}, { voice: (c) => ((cb = c), { close() {} }) });
+    actor.send({ type: "SUBMIT", text: "typed" });
+    expect(actor.getSnapshot().context.draft?.via).toBe("text");
+    await waitFor(actor, (s) => s.matches("idle"));
+    actor.send({ type: "VOICE.START" });
+    cb.onPartial("call the dentist");
+    cb.onDone();
+    expect(actor.getSnapshot().value).toBe("streaming");
+    expect(actor.getSnapshot().context.draft).toMatchObject({ userText: "call the dentist", via: "voice" });
+    await waitFor(actor, (s) => s.matches("idle"));
+  });
+
+  it("voice: an error or an empty turn returns to idle with a message that Dismiss or Talk clears", () => {
+    let cb!: Parameters<VoiceStarter>[0];
+    const { actor } = setup({}, { voice: (c) => ((cb = c), { close() {} }) });
+    actor.send({ type: "VOICE.START" });
+    cb.onError("Microphone access was blocked.");
+    expect(actor.getSnapshot().value).toBe("idle");
+    expect(actor.getSnapshot().context.voiceError).toBe("Microphone access was blocked.");
+    actor.send({ type: "DISMISS" });
+    expect(actor.getSnapshot().context.voiceError).toBeNull();
+    actor.send({ type: "VOICE.START" });
+    cb.onDone();
+    expect(actor.getSnapshot().context.voiceError).toMatch(/didn't catch/);
+    actor.send({ type: "VOICE.START" });
+    expect(actor.getSnapshot().context.voiceError).toBeNull();
+    expect(actor.getSnapshot().context.messages).toHaveLength(0);
+  });
+
   it("voice: stopping with nothing heard, or cancelling, sends nothing", () => {
     const { actor } = setup();
     actor.send({ type: "VOICE.START" });
@@ -158,10 +189,23 @@ describe("chat machine", () => {
   });
 });
 
+describe("speakableOf", () => {
+  it("reads text and finished action summaries, and stops at a running action", () => {
+    const action = (status: "running" | "done", summary?: string) => ({
+      kind: "action" as const,
+      action: { id: "a", title: "t", label: "l", percent: 50, status, summary },
+    });
+    expect(speakableOf([{ kind: "text", text: "On it. " }, action("running"), { kind: "text", text: "Later" }])).toBe("On it.");
+    expect(speakableOf([{ kind: "text", text: "On it." }, action("done", "Done: added."), { kind: "text", text: "More?" }])).toBe(
+      "On it.\n\nDone: added.\n\nMore?",
+    );
+  });
+});
+
 describe("applyEvent", () => {
   const delta = (seq: number, text: string) =>
     create(ChatResponseSchema, { seq, event: { case: "textDelta", value: create(TextDeltaSchema, { text }) } });
-  const empty: Draft = { requestId: "r", userText: "u", parts: [], lastSeq: 0 };
+  const empty: Draft = { requestId: "r", userText: "u", parts: [], lastSeq: 0, via: "text" };
 
   it("ignores events at or below lastSeq (replays after a resume)", () => {
     let d = applyEvent(empty, delta(1, "Hello "));

@@ -6,6 +6,8 @@ import { assistantClient } from "../api/client";
 import { conversationsQuery } from "../api/queries";
 import { $faults, setFault } from "../stores/faults";
 import { $motionPref, type MotionPref } from "../stores/motion";
+import { $speakReplies, $voiceMode, type VoiceMode } from "../stores/voice";
+import { canUseMicrophone } from "../voice/browserVoice";
 
 function ago(ms: bigint, now = Date.now()) {
   const min = Math.max(0, Math.round((now - Number(ms)) / 60_000));
@@ -19,6 +21,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data, isPending, isError, refetch } = useQuery(conversationsQuery);
   const faults = useStore($faults);
   const motion = useStore($motionPref);
+  const voiceMode = useStore($voiceMode);
+  const speak = useStore($speakReplies);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const newChat = useMutation({
@@ -108,6 +112,45 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <path d="M4 6l4 4 4-4" />
             </svg>
           </span>
+        </label>
+
+        <label className="flex items-center justify-between gap-3 border-t border-line px-3.5 py-2.5">
+          <span className="flex items-center gap-2.5 text-ink">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className="text-muted">
+              <rect x="7.5" y="2.5" width="5" height="10" rx="2.5" />
+              <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+            </svg>
+            Voice
+          </span>
+          <span className="relative">
+            <select
+              value={voiceMode}
+              onChange={(e) => $voiceMode.set(e.target.value as VoiceMode)}
+              className="appearance-none rounded-lg border border-line bg-raised py-1.5 pr-7 pl-2.5 text-[13px] text-ink transition hover:border-accent/40"
+            >
+              <option value="microphone" disabled={!canUseMicrophone()}>
+                Microphone
+              </option>
+              <option value="scripted">Scripted demo</option>
+            </select>
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </span>
+        </label>
+        <label className="flex items-center justify-between gap-3 border-t border-line px-3.5 py-2.5">
+          <span className="flex items-center gap-2.5 text-ink">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+              <path d="M3 8v4h3l4 3.5v-11L6 8H3ZM13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9" />
+            </svg>
+            Read replies aloud
+          </span>
+          <input
+            type="checkbox"
+            checked={speak}
+            onChange={(e) => $speakReplies.set(e.target.checked)}
+            className="size-4 cursor-pointer accent-[var(--color-accent)]"
+          />
         </label>
 
         <details className="group border-t border-line">

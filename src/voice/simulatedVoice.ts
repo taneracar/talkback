@@ -1,12 +1,17 @@
 /**
- * Voice input, behind a small interface. The demo uses a simulated session
- * (scripted transcript + synthetic level) so it runs anywhere, including CI.
- * A LiveKit adapter would implement the same interface from the local
+ * Voice input, behind a small interface. Two implementations: the browser's
+ * microphone and speech recognition (browserVoice.ts), and this scripted
+ * session (fixed transcript + synthetic level) that runs anywhere, including
+ * CI. A LiveKit adapter would implement the same interface from the local
  * participant's audio track and the agent's transcription events.
  */
 export interface VoiceCallbacks {
   onPartial: (text: string) => void;
   onLevel: (level: number) => void;
+  /** The user finished their turn (end of speech detected); submit the transcript. */
+  onDone: () => void;
+  /** The session could not continue: mic blocked, no speech service, and so on. */
+  onError: (message: string) => void;
 }
 
 export interface VoiceSession {
