@@ -25,6 +25,28 @@ A web interface for a personal voice-and-chat assistant, built around the moment
 - **Reduced motion.** The system setting is followed by default and can be overridden in the UI. One Nano Store drives both the CSS (`data-motion` on `<html>`) and the JS animation: the orb renders one still frame per state, with no animation loop or tweens.
 - **A fault lab** in the sidebar to drop the stream N times, slow events down, or force a non-retryable error.
 
+## The conversation as a state machine
+
+![State diagram: idle, listening and streaming are the normal path; reconnecting, offline and failed handle problems](docs/state-machine.svg)
+
+The whole conversation flow is one XState machine ([`src/chat/chatMachine.ts`](src/chat/chatMachine.ts)). It's always in exactly one of six states, so impossible combinations, like listening and reconnecting at the same time, can't happen.
+
+| State | What it means | What moves it on |
+|---|---|---|
+| `idle` | Waiting for the user | A sent message starts `streaming`; the mic starts `listening` |
+| `listening` | The mic is open and the transcript is live | A pause sends the turn to `streaming`; cancel, a mic error or an empty turn goes back to `idle` |
+| `streaming` | The reply is arriving, event by event | `ReplyDone` goes to `idle`; a dropped connection goes to `reconnecting`; a fatal error goes to `failed` |
+| `reconnecting` | Waiting before the next try (400 ms, then 800 ms, then 1.6 s) | Back to `streaming` from the last event applied, or to `offline` if the browser has no network |
+| `offline` | No network, so no retries are spent | The browser's `online` event goes back to `streaming` |
+| `failed` | Not recoverable on its own | Retry goes back to `streaming`; Dismiss goes to `idle` |
+
+Why it's built this way:
+
+- **Late events are harmless.** `idle` doesn't handle stream events, so anything that arrives after Stop is ignored instead of overwriting newer state.
+- **Errors take different paths.** `Unavailable` is worth retrying; `PermissionDenied` isn't, so it goes straight to `failed` with a clear message.
+- **Retries are limited, but fair.** After 3 retries without progress the machine gives up. Any new event resets the count.
+- **It can be tested without the UI.** The machine's tests run it directly against the fake server, with no components involved.
+
 ## Stack
 
 React 19, TypeScript, Vite, Tailwind CSS 4, Geist, TanStack Router (code-based routes with loaders), TanStack Query, Nano Stores, XState 5, ConnectRPC + Protobuf (`buf` + `protoc-gen-es`), Three.js, GSAP, Vitest + Testing Library, Playwright + axe.

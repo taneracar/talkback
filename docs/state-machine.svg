@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-labelledby="t d">
+  <title id="t">Talkback chat state machine</title>
+  <desc id="d">Six states. Idle goes to listening when the mic is pressed, or to streaming when a message is sent. Listening goes to streaming after a pause. Streaming returns to idle when the reply is done, goes to reconnecting when the connection drops, and to failed on a fatal error or after three retries. Reconnecting returns to streaming, or goes to offline when there is no network. Offline returns to streaming when the network is back. Failed returns to streaming on Retry and to idle on Dismiss.</desc>
+  <style>
+    .bg{fill:#fff;stroke:#d8d6cf}.box{stroke-width:1}
+    .ok{fill:#eeedfe;stroke:#534ab7}.bad{fill:#faece7;stroke:#993c1d}
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;text-anchor:middle}
+    .h{font-size:16px;font-weight:600}.s{font-size:12.5px}.l{font-size:12.5px;fill:#55534d}
+    .okt{fill:#3c3489}.badt{fill:#712b13}
+    .a{fill:none;stroke:#77756e;stroke-width:1.5}.m{fill:none;stroke:#77756e;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+    @media (prefers-color-scheme:dark){
+      .bg{fill:#16161a;stroke:#34343b}.ok{fill:#3c3489;stroke:#afa9ec}.bad{fill:#712b13;stroke:#f0997b}
+      .okt{fill:#eeedfe}.badt{fill:#faece7}.l{fill:#c4c2ba}.a,.m{stroke:#a3a199}
+    }
+  </style>
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="m" d="M2 1L8 5L2 9"/></marker></defs>
+  <rect class="bg" x="1" y="1" width="798" height="398" rx="14"/>
+
+  <path class="a" d="M135 88V58H665V88" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="l" x="400" y="46">message sent  /  reply done or Stop</text>
+  <path class="a" d="M222 120H313" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="l" x="268" y="110">mic / cancel</text>
+  <path class="a" d="M487 120H578" marker-end="url(#arr)"/>
+  <text class="l" x="533" y="110">pause</text>
+  <path class="a" d="M610 152V190H175V278" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="l" x="330" y="181">fatal error or 3 retries used  /  Retry</text>
+  <path class="a" d="M400 278V232H645V152" marker-end="url(#arr)"/>
+  <text class="l" x="520" y="223">back online</text>
+  <path class="a" d="M700 152V278" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="l" x="738" y="212">drop /</text><text class="l" x="738" y="229">retry</text>
+  <path class="a" d="M578 310H487" marker-end="url(#arr)"/>
+  <text class="l" x="533" y="300">no network</text>
+  <path class="a" d="M95 278V152" marker-end="url(#arr)"/>
+  <text class="l" x="126" y="222">Dismiss</text>
+
+  <g><rect class="box ok" x="50" y="90" width="170" height="60" rx="8"/><text class="h okt" x="135" y="116">idle</text><text class="s okt" x="135" y="136">waiting for you</text></g>
+  <g><rect class="box ok" x="315" y="90" width="170" height="60" rx="8"/><text class="h okt" x="400" y="116">listening</text><text class="s okt" x="400" y="136">the mic is open</text></g>
+  <g><rect class="box ok" x="580" y="90" width="170" height="60" rx="8"/><text class="h okt" x="665" y="116">streaming</text><text class="s okt" x="665" y="136">the reply is arriving</text></g>
+  <g><rect class="box bad" x="50" y="280" width="170" height="60" rx="8"/><text class="h badt" x="135" y="306">failed</text><text class="s badt" x="135" y="326">clear error, Retry</text></g>
+  <g><rect class="box bad" x="315" y="280" width="170" height="60" rx="8"/><text class="h badt" x="400" y="306">offline</text><text class="s badt" x="400" y="326">waits for the network</text></g>
+  <g><rect class="box bad" x="580" y="280" width="170" height="60" rx="8"/><text class="h badt" x="665" y="306">reconnecting</text><text class="s badt" x="665" y="326">waits, then tries again</text></g>
+  <text class="l" x="400" y="374">Stop returns to idle from streaming, reconnecting, offline and failed. Text that already arrived is kept.</text>
+</svg>
